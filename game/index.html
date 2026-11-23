@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+	<title>剑影 · 双生</title>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	<style>
+		:root {
+			--ink: #07040d;
+			--amber: #ffb766;
+			--amber-hot: #ff7a3d;
+			--cream: #f4e7d0;
+		}
+
+		html, body {
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			padding: 0;
+			overflow: hidden;
+			background: var(--ink);
+			font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+			touch-action: none;
+		}
+
+		#canvas {
+			position: fixed;
+			inset: 0;
+			display: block;
+			width: 100vw !important;
+			height: 100vh !important;
+			background: var(--ink);
+			outline: none;
+		}
+
+		#rotate {
+			position: fixed;
+			inset: 0;
+			z-index: 100;
+			display: none;
+			align-items: center;
+			justify-content: center;
+			flex-direction: column;
+			gap: 14px;
+			background: #08050f;
+			color: var(--cream);
+			text-align: center;
+			font-size: 18px;
+			letter-spacing: 0.12em;
+		}
+
+		#rotate .icon {
+			font-size: 42px;
+			color: var(--amber);
+		}
+
+		@media (orientation: portrait) {
+			#rotate { display: flex; }
+		}
+
+		#intro {
+			position: fixed;
+			inset: 0;
+			z-index: 10;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			overflow: hidden;
+			background:
+				radial-gradient(ellipse at 50% 78%, rgba(255, 122, 61, 0.30), transparent 46%),
+				radial-gradient(ellipse at 50% 115%, rgba(255, 183, 102, 0.18), transparent 55%),
+				linear-gradient(180deg, #08050f 0%, #150c22 45%, #2a1120 72%, #08050c 100%);
+			transition: opacity 0.7s ease;
+		}
+
+		#intro.hidden {
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		#intro::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			background:
+				repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 3px),
+				radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.55) 100%);
+			pointer-events: none;
+		}
+
+		.embers, .slash {
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+		}
+
+		.ember {
+			position: absolute;
+			bottom: -20px;
+			width: 3px;
+			height: 3px;
+			border-radius: 50%;
+			background: var(--amber);
+			box-shadow: 0 0 8px 2px rgba(255, 150, 60, 0.55);
+			opacity: 0;
+			animation: ember-rise linear infinite;
+		}
+
+		@keyframes ember-rise {
+			0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.6); }
+			12% { opacity: 0.9; }
+			70% { opacity: 0.55; }
+			100% { opacity: 0; transform: translate3d(var(--drift), -110vh, 0) scale(1.1); }
+		}
+
+		.slash {
+			top: 50%;
+			left: -20%;
+			width: 140%;
+			height: 2px;
+			background: linear-gradient(90deg, transparent 0%, rgba(255, 240, 210, 0.1) 32%, #fff8ea 50%, rgba(255, 190, 120, 0.2) 68%, transparent 100%);
+			box-shadow: 0 0 18px 3px rgba(255, 200, 140, 0.55), 0 0 70px 8px rgba(255, 120, 60, 0.30);
+			transform: rotate(-16deg) scaleX(0.2);
+			opacity: 0;
+			animation: slash-sweep 4.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+		}
+
+		.slash.second {
+			top: 54%;
+			transform: rotate(13deg) scaleX(0.2);
+			animation-delay: 1.6s;
+			opacity: 0;
+		}
+
+		@keyframes slash-sweep {
+			0%, 12% { opacity: 0; transform: rotate(-16deg) scaleX(0.15); }
+			14% { opacity: 1; transform: rotate(-16deg) scaleX(1); }
+			20% { opacity: 0.85; transform: rotate(-16deg) scaleX(1); }
+			28%, 100% { opacity: 0; transform: rotate(-16deg) scaleX(1); }
+		}
+
+		.intro-inner {
+			position: relative;
+			z-index: 2;
+			text-align: center;
+			padding: 24px;
+			max-width: 1000px;
+		}
+
+		.eyebrow {
+			font-size: 12px;
+			letter-spacing: 0.55em;
+			color: rgba(255, 210, 150, 0.55);
+			margin-bottom: 20px;
+			opacity: 0;
+			animation: fade-up 1s 0.15s forwards;
+		}
+
+		h1 {
+			margin: 0;
+			font-family: "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", serif;
+			font-size: clamp(58px, 10vw, 138px);
+			font-weight: 700;
+			line-height: 1.05;
+			letter-spacing: 0.08em;
+			color: var(--cream);
+			text-shadow: 0 0 28px rgba(255, 150, 70, 0.35), 0 8px 40px rgba(0, 0, 0, 0.8);
+			white-space: nowrap;
+		}
+
+		h1 span {
+			display: inline-block;
+			opacity: 0;
+			transform: translateY(40px) scale(0.96);
+			animation: rise-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+		}
+
+		h1 span:nth-child(1) { animation-delay: 0.25s; }
+		h1 span:nth-child(2) { animation-delay: 0.38s; }
+		h1 span:nth-child(3) { animation-delay: 0.50s; color: var(--amber); font-size: 0.72em; }
+		h1 span:nth-child(4) { animation-delay: 0.62s; }
+		h1 span:nth-child(5) { animation-delay: 0.75s; }
+
+		@keyframes rise-in {
+			to { opacity: 1; transform: translateY(0) scale(1); }
+		}
+
+		.sub {
+			margin-top: 10px;
+			font-size: 13px;
+			letter-spacing: 0.65em;
+			color: rgba(255, 225, 190, 0.68);
+			opacity: 0;
+			animation: fade-up 1s 0.9s forwards;
+		}
+
+		.rule {
+			width: min(420px, 62vw);
+			height: 1px;
+			margin: 28px auto 26px;
+			background: linear-gradient(90deg, transparent, rgba(255, 183, 102, 0.65), transparent);
+			opacity: 0;
+			animation: fade-up 1s 1.05s forwards;
+		}
+
+		@keyframes fade-up {
+			from { opacity: 0; transform: translateY(12px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+
+		.load-text {
+			min-height: 18px;
+			font-size: 12px;
+			letter-spacing: 0.28em;
+			color: rgba(255, 225, 190, 0.62);
+			margin-bottom: 12px;
+		}
+
+		.bar {
+			width: min(320px, 58vw);
+			height: 2px;
+			margin: 0 auto;
+			background: rgba(255, 255, 255, 0.10);
+			overflow: hidden;
+		}
+
+		.bar-fill {
+			width: 0%;
+			height: 100%;
+			background: linear-gradient(90deg, rgba(255, 183, 102, 0.35), #ffd7a0);
+			box-shadow: 0 0 14px rgba(255, 160, 80, 0.8);
+			transition: width 0.35s ease;
+		}
+
+		#enterBtn {
+			display: block;
+			margin: 34px auto 0;
+			padding: 15px 58px;
+			background: transparent;
+			border: 1px solid rgba(255, 183, 102, 0.55);
+			border-radius: 2px;
+			color: var(--cream);
+			font-family: inherit;
+			font-size: 16px;
+			letter-spacing: 0.42em;
+			text-indent: 0.42em;
+			cursor: pointer;
+			opacity: 1;
+			transition: opacity 0.8s ease, background 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+		}
+
+		#enterBtn.ready {
+			animation: btn-breathe 2.8s ease-in-out infinite;
+		}
+
+		#enterBtn:disabled {
+			cursor: default;
+			border-color: rgba(255, 255, 255, 0.12);
+			color: rgba(255, 255, 255, 0.28);
+			opacity: 0.65;
+		}
+
+		#enterBtn:hover:not(:disabled) {
+			background: rgba(255, 183, 102, 0.94);
+			color: #1a0c06;
+			box-shadow: 0 0 40px rgba(255, 150, 70, 0.55);
+			animation: none;
+		}
+
+		@keyframes btn-breathe {
+			0%, 100% { box-shadow: 0 0 0 rgba(255, 150, 70, 0); }
+			50% { box-shadow: 0 0 32px rgba(255, 150, 70, 0.28); }
+		}
+
+		.hint {
+			margin-top: 18px;
+			font-size: 11px;
+			letter-spacing: 0.22em;
+			color: rgba(255, 255, 255, 0.34);
+		}
+
+		#fsBtn {
+			position: fixed;
+			right: 18px;
+			bottom: 18px;
+			z-index: 30;
+			width: 38px;
+			height: 38px;
+			display: none;
+			align-items: center;
+			justify-content: center;
+			background: rgba(8, 5, 14, 0.55);
+			border: 1px solid rgba(255, 183, 102, 0.35);
+			border-radius: 3px;
+			color: rgba(255, 225, 190, 0.85);
+			font-size: 18px;
+			cursor: pointer;
+			backdrop-filter: blur(4px);
+		}
+
+		#fsBtn.show { display: flex; }
+		#fsBtn:hover { background: rgba(255, 183, 102, 0.18); }
+	</style>
+</head>
+<body>
+	<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+
+	<div id="rotate">
+		<div class="icon">↻</div>
+		<div>请横屏游戏</div>
+		<div style="font-size:12px;color:#a89884;letter-spacing:0.06em;">ROTATE YOUR DEVICE</div>
+	</div>
+
+	<div id="intro">
+		<div class="embers" id="embers"></div>
+		<div class="slash"></div>
+		<div class="slash second"></div>
+		<div class="intro-inner">
+			<div class="eyebrow">A DUEL AT DUSK</div>
+			<h1><span>剑</span><span>影</span><span>·</span><span>双</span><span>生</span></h1>
+			<div class="sub">T W I N &nbsp; B L A D E S</div>
+			<div class="rule"></div>
+			<div class="load-text" id="loadText">正在磨剑…</div>
+			<div class="bar"><div class="bar-fill" id="barFill"></div></div>
+			<button id="enterBtn" disabled>进 入 江 湖</button>
+			<div class="hint">建议全屏 · 键鼠操作</div>
+		</div>
+	</div>
+
+	<button id="fsBtn" title="全屏">⛶</button>
+
+	<script src="index.js"></script>
+	<script>
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11473924,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+		const GODOT_THREADS_ENABLED = false;
+		const engine = new Engine(GODOT_CONFIG);
+
+		const intro = document.getElementById('intro');
+		const enterBtn = document.getElementById('enterBtn');
+		const loadText = document.getElementById('loadText');
+		const barFill = document.getElementById('barFill');
+		const fsBtn = document.getElementById('fsBtn');
+		const canvas = document.getElementById('canvas');
+
+		let ready = false;
+
+		// 余烬
+		const embers = document.getElementById('embers');
+		for (let i = 0; i < 46; i++) {
+			const e = document.createElement('span');
+			e.className = 'ember';
+			e.style.left = (Math.random() * 100) + '%';
+			e.style.setProperty('--drift', (Math.random() * 160 - 80) + 'px');
+			e.style.animationDuration = (5 + Math.random() * 7) + 's';
+			e.style.animationDelay = (-Math.random() * 10) + 's';
+			e.style.width = e.style.height = (1 + Math.random() * 2.6) + 'px';
+			embers.appendChild(e);
+		}
+
+		function setProgress(current, total) {
+			if (current > 0 && total > 0) {
+				const pct = Math.min(100, Math.round(current / total * 100));
+				barFill.style.width = pct + '%';
+				loadText.textContent = '正在磨剑… ' + pct + '%';
+			}
+		}
+
+		function fail(err) {
+			console.error(err);
+			loadText.textContent = '加载失败：' + (err && err.message ? err.message : err);
+			loadText.style.color = '#ff8a7a';
+		}
+
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+		if (missing.length !== 0) {
+			loadText.textContent = '浏览器缺少运行所需能力：' + missing.join(' / ');
+			loadText.style.color = '#ff8a7a';
+		} else {
+			engine.startGame({
+				onProgress: setProgress,
+			}).then(() => {
+				ready = true;
+				barFill.style.width = '100%';
+				loadText.textContent = '剑 已 出 鞘';
+				enterBtn.disabled = false;
+				enterBtn.classList.add('ready');
+			}).catch(fail);
+		}
+
+		async function enterGame() {
+			if (!ready) return;
+			try {
+				if (!document.fullscreenElement) {
+					await document.documentElement.requestFullscreen();
+				}
+			} catch (e) { /* 用户拒绝全屏也能继续 */ }
+			try {
+				if (screen.orientation && screen.orientation.lock) {
+					await screen.orientation.lock('landscape');
+				}
+			} catch (e) { /* 桌面浏览器不支持锁定方向 */ }
+			intro.classList.add('hidden');
+			fsBtn.classList.add('show');
+			canvas.focus();
+			setTimeout(() => { intro.style.display = 'none'; }, 750);
+		}
+
+		enterBtn.addEventListener('click', enterGame);
+
+		fsBtn.addEventListener('click', async () => {
+			try {
+				if (document.fullscreenElement) {
+					await document.exitFullscreen();
+				} else {
+					await document.documentElement.requestFullscreen();
+				}
+			} catch (e) {}
+		});
+
+		document.addEventListener('fullscreenchange', () => {
+			fsBtn.textContent = document.fullscreenElement ? '✕' : '⛶';
+		});
+	</script>
+</body>
+</html>
+
